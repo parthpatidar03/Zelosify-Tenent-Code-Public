@@ -1,0 +1,18 @@
+# docker-compose.override.yml
+#
+# WHY THIS FILE EXISTS (added during the Contract Module build, not part of the original task template):
+# The base docker-compose.yml pins Postgres to `postgres:latest`. That tag has since rolled forward
+# to PostgreSQL 18, which changed its on-disk data-directory layout. With the base file's volume mount
+# (`postgres_data:/var/lib/postgresql/data`), the PG18 image refuses to start and the container enters a
+# restart loop — blocking the database entirely.
+#
+# Docker Compose automatically merges this override on top of the base file, so we can pin a stable
+# Postgres major version WITHOUT editing the provided docker-compose.yml (respecting the setup guide's
+# "don't modify existing modules" instruction). This is fully reversible: delete this file to revert.
+#
+# Postgres 16 is chosen for stability and full compatibility with both Prisma and the Keycloak image.
+# See Documentation/13-postgres-version-pin.md for the full reasoning.
+
+services:
+  postgres:
+    image: postgres:16

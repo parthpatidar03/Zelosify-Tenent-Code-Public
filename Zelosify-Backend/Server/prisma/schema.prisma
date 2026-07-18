@@ -33,6 +33,11 @@ model User {
   // Relation to tenant
   tenant          Tenants?     @relation(fields: [tenantId], references: [tenantId])
 
+  openings            Opening[]
+  uploadedProfiles    HiringProfile[] @relation("UploadedProfiles")
+  shortlistedProfiles HiringProfile[] @relation("ShortlistedProfiles")
+  rejectedProfiles    HiringProfile[] @relation("RejectedProfiles")
+
   @@unique([email, provider])
   @@index([tenantId])
 }
@@ -44,6 +49,7 @@ model Tenants {
   updatedAt           DateTime  @updatedAt
 
   users               User[]
+  openings            Opening[]
 }
 
 enum AuthProvider {
@@ -62,4 +68,72 @@ enum Role {
   PROCUREMENT_MANAGER
   RESOURCE_MANAGER
   VENDOR_MANAGER
+}
+
+enum OpeningStatus {
+  OPEN
+  CLOSED
+  ON_HOLD
+}
+
+enum ProfileStatus {
+  SUBMITTED
+  SHORTLISTED
+  REJECTED
+}
+
+model Opening {
+  id                     String          @id @default(uuid())
+  tenantId               String
+  title                  String
+  description            String?
+  location               String?
+  contractType           String?
+  hiringManagerId        String
+  experienceMin          Int
+  experienceMax          Int?
+  requiredSkills         String[]        @default([])
+  postedDate             DateTime        @default(now())
+  expectedCompletionDate DateTime?
+  actionDate             DateTime?
+  status                 OpeningStatus   @default(OPEN)
+
+  tenant                 Tenants         @relation(fields: [tenantId], references: [tenantId])
+  hiringManager          User            @relation(fields: [hiringManagerId], references: [id])
+  hiringProfiles         HiringProfile[]
+
+  @@index([tenantId])
+}
+
+model HiringProfile {
+  id                       Int            @id @default(autoincrement())
+  openingId                String
+  s3Key                    String         @unique
+  uploadedBy               String
+  submittedAt              DateTime       @default(now())
+  status                   ProfileStatus  @default(SUBMITTED)
+  shortlistedBy            String?
+  shortlistedAt            DateTime?
+  rejectedBy               String?
+  rejectedAt               DateTime?
+
+  // AI fields
+  recommended              Boolean?
+  recommendationScore      Float?
+  recommendationReason     String?
+  recommendationLatencyMs  Int?
+  recommendationVersion    String?
+  recommendationConfidence Float?
+  recommendedAt            DateTime?
+  recommendationTrace      Json?
+
+  isDeleted                Boolean        @default(false)
+
+  opening                  Opening        @relation(fields: [openingId], references: [id])
+  uploader                 User           @relation("UploadedProfiles", fields: [uploadedBy], references: [id])
+  shortlister              User?          @relation("ShortlistedProfiles", fields: [shortlistedBy], references: [id])
+  rejecter                 User?          @relation("RejectedProfiles", fields: [rejectedBy], references: [id])
+
+  @@index([openingId])
+  @@index([recommended])
 }
