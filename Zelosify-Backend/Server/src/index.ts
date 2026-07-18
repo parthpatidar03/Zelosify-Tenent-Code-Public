@@ -18,7 +18,9 @@ import connectPrisma from "./utils/prisma/connectPrisma.js";
 import authRoutes from "./routers/auth/authRoute.js";
 import awsRouter from "./routers/aws/awsRoute.js";
 import vendorRoutes from "./routers/vendor/vendorRoutes.js";
+import vendorOpeningsRoutes from "./routers/vendor/openingsRoutes.js";
 import hiringManagerRoutes from "./routers/hiring/hiringManagerRoutes.js";
+import hiringManagerOpeningsRoutes from "./routers/hiring/openingsRoutes.js";
 
 // Load environment variables from .env file
 dotenv.config();
@@ -78,9 +80,13 @@ async function startServer() {
 
     // Handles vendor-specific routes
     app.use("/api/v1/vendor", vendorRoutes);
+    // Contract Module: vendor openings/profiles (upload, presign, soft-delete, preview)
+    app.use("/api/v1/vendor", vendorOpeningsRoutes);
 
     // Hiring manager routes
     app.use("/api/v1/hiring-manager", hiringManagerRoutes);
+    // Contract Module: hiring-manager openings/profiles (view, shortlist, reject)
+    app.use("/api/v1/hiring-manager", hiringManagerOpeningsRoutes);
 
     // Request debugging middleware - logs all incoming requests
     app.use((req, _, next) => {
