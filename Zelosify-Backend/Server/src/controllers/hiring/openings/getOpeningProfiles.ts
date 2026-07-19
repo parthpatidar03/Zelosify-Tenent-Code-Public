@@ -46,7 +46,7 @@ export async function getOpeningProfiles(
     orderBy: { submittedAt: "desc" },
   });
 
-  const data = profiles.map((profile) => ({
+  const profileData = profiles.map((profile) => ({
     id: profile.id,
     filename: deriveFilename(profile.s3Key),
     submittedAt: profile.submittedAt,
@@ -61,6 +61,18 @@ export async function getOpeningProfiles(
   res.status(200).json({
     status: "success",
     message: "Profiles fetched successfully",
-    data,
+    data: {
+      // Small opening summary so the frontend can show context (title,
+      // location, etc.) without a second round-trip.
+      opening: {
+        id: opening.id,
+        title: opening.title,
+        location: opening.location,
+        contractType: opening.contractType,
+        experienceMin: opening.experienceMin,
+        experienceMax: opening.experienceMax,
+      },
+      profiles: profileData,
+    },
   });
 }
