@@ -81,7 +81,15 @@ export const uploadVendorProfiles = createAsyncThunk(
   async ({ openingId, files, tokens }, { rejectWithValue }) => {
     try {
       const formData = new FormData();
-      files.forEach((file) => formData.append("files", file, file.name));
+      // Presign sanitizes filenames server-side (lowercased, unsafe chars ->
+      // "_") and the upload endpoint matches each file to its token by exact
+      // filename equality — so the multipart filename must be the sanitized
+      // one from presign, not the original browser File.name, or files with
+      // spaces/parens/uppercase letters never match their own token.
+      files.forEach((file, i) => {
+        const sanitizedName = tokens[i]?.filename || file.name;
+        formData.append("files", file, sanitizedName);
+      });
       formData.append(
         "tokens",
         JSON.stringify(

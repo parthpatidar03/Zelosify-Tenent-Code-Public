@@ -24,6 +24,9 @@
 .DS_Store
 *.pem
 
+# temporary resume fixtures used for manual e2e testing — never commit these
+/public/_tmp_resumes/
+
 # debug
 npm-debug.log*
 yarn-debug.log*

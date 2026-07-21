@@ -9,6 +9,9 @@ lerna-debug.log*
 
 .env
 node_modules
+
+# Personal resume fixtures used for manual e2e testing — never commit these
+scripts/Resumes/
 yarn.lock
 dist
 dist-ssr

@@ -84,12 +84,19 @@ export default function Register() {
           const { status, data } = err.response;
           console.error(`Registration error status: ${status}, message:`, data);
 
-          if (status === 400 && data.message === "User already exists.") {
+          // Backend uses `message` for some errors (e.g. duplicate user) and
+          // `error` for others (e.g. missing fields, invalid role/tenant) —
+          // check both instead of assuming one shape and masking the rest.
+          const backendMessage = data?.message || data?.error;
+
+          if (status === 400 && backendMessage === "User already exists.") {
             setError(
               "Username or email already in use. Please choose another."
             );
+          } else if (backendMessage) {
+            setError(backendMessage);
           } else {
-            setError(data?.message || "Registration failed. Please try again.");
+            setError("Registration failed. Please try again.");
           }
         } else {
           setError(
