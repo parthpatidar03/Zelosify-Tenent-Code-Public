@@ -1,0 +1,68 @@
+name: SkillSync AI CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["skillsync-ai/**", ".github/workflows/skillsync-ci.yml"]
+  pull_request:
+    paths: ["skillsync-ai/**", ".github/workflows/skillsync-ci.yml"]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: skillsync
+          POSTGRES_PASSWORD: skillsync
+          POSTGRES_DB: skillsync_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U skillsync"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://skillsync:skillsync@localhost:5432/skillsync_test?schema=public
+      JWT_SECRET: ci-test-secret-at-least-32-characters-long
+    defaults:
+      run:
+        working-directory: skillsync-ai/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: skillsync-ai/backend/package-lock.json
+      - run: npm ci
+      - run: npx prisma migrate deploy
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skillsync-ai/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: skillsync-ai/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t skillsync-backend:ci ./skillsync-ai/backend
+      - name: Build frontend image
+        run: docker build -t skillsync-frontend:ci ./skillsync-ai/frontend

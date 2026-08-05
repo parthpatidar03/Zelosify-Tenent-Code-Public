@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  HIRING_MANAGER
+  VENDOR
+}
+
+enum CandidateStatus {
+  SUBMITTED
+  SHORTLISTED
+  REJECTED
+}
+
+enum PipelineStage {
+  QUEUED
+  PARSING
+  EXTRACTING
+  SCORING
+  DONE
+}
+
+model Tenant {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  createdAt DateTime  @default(now())
+  users     User[]
+  openings  Opening[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role
+  tenantId     String
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+  createdAt    DateTime @default(now())
+
+  ownedOpenings    Opening[]   @relation("OpeningOwner")
+  submittedProfiles Candidate[] @relation("SubmittedBy")
+
+  @@index([tenantId])
+}
+
+model Opening {
+  id             String   @id @default(cuid())
+  title          String
+  description    String
+  location       String
+  contractType   String
+  experienceMin  Int
+  experienceMax  Int?
+  requiredSkills String[]
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+  ownerId        String
+  owner          User     @relation("OpeningOwner", fields: [ownerId], references: [id])
+  candidates     Candidate[]
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId])
+}
+
+model Candidate {
+  id            String          @id @default(cuid())
+  name          String
+  resumeText    String
+  openingId     String
+  opening       Opening         @relation(fields: [openingId], references: [id])
+  submittedById String
+  submittedBy   User            @relation("SubmittedBy", fields: [submittedById], references: [id])
+  status        CandidateStatus @default(SUBMITTED)
+  pipelineStage PipelineStage   @default(QUEUED)
+
+  extractedSkills          String[]
+  extractedExperienceYears Int?
+  extractedLocation        String?
+
+  skillMatchScore      Float?
+  experienceMatchScore Float?
+  locationMatchScore   Float?
+  finalScore           Float?
+  recommendation       String?
+
+  trace     Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([openingId])
+  @@index([submittedById])
+  @@index([recommendation])
+}
